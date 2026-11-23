@@ -1,0 +1,16 @@
+name: 'CD'
+
+# dev: build image + deploy.  stg: deploy the image built on dev (same SHA).
+on:
+  push:
+    branches: ["dev", "stg"]
+
+jobs:
+  deploy:
+    permissions:
+      contents: 'read'
+      id-token: 'write'
+    uses: ./.github/workflows/deploy_wf.yml
+    with:
+      environment: ${{ github.ref_name }}
+      build: ${{ github.ref_name == 'dev' }}

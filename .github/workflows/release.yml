@@ -1,0 +1,16 @@
+name: 'Release to production'
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+jobs:
+  deploy:
+    permissions:
+      contents: 'read'
+      id-token: 'write'
+    uses: ./.github/workflows/deploy_wf.yml
+    with:
+      environment: prd
+      build: false
+      image_tag: ${{ github.ref_name }}

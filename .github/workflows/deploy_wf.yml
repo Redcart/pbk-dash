@@ -1,0 +1,114 @@
+name: Deploy
+
+# image -> Cloud Run service (Lightdash).
+# dev builds the image; stg and prd use the image dev built for the same commit SHA.
+on:
+  workflow_call:
+    inputs:
+      environment:
+        required: true
+        type: string
+      build:
+        required: true
+        type: boolean
+      image_tag:
+        description: 'Extra tag added to the image (release version)'
+        required: false
+        type: string
+        default: ''
+
+env:
+  GCP_REGION: ${{ vars.GCP_REGION }}
+  WIF_POOL_ID: ${{ vars.WIF_POOL_ID }}
+  WIF_POOL_PROVIDER: ${{ vars.WIF_POOL_PROVIDER }}
+  PROJECT: ${{ vars.PROJECT }}
+  STREAM: ${{ vars.STREAM }}
+  IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GAR_PROJECT_ID }}/${{ vars.PROJECT }}-${{ vars.STREAM }}/${{ vars.PROJECT }}-${{ vars.STREAM }}
+
+jobs:
+  image:
+    # Build and push (dev) or check (stg, prd) the image
+    environment: ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: 'read'
+      id-token: 'write'
+    env:
+      GCP_PROJECT_NUMBER: ${{ vars.GCP_PROJECT_NUMBER }}
+      SERVICE_ACCOUNT_GH: ${{ vars.SERVICE_ACCOUNT_GH }}
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - uses: google-github-actions/auth@v3
+      with:
+        token_format: access_token
+        workload_identity_provider: 'projects/${{ env.GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/${{ env.WIF_POOL_ID }}/providers/${{ env.WIF_POOL_PROVIDER }}'
+        service_account: ${{ env.SERVICE_ACCOUNT_GH }}
+        access_token_lifetime: 300s
+
+    - uses: google-github-actions/setup-gcloud@v3
+
+    - name: Configure Docker for Artifact Registry
+      run: gcloud auth configure-docker ${{ env.GCP_REGION }}-docker.pkg.dev --quiet
+
+    - name: Build and push
+      if: inputs.build
+      run: |
+        docker build -t ${{ env.IMAGE }}:${{ github.sha }} .
+        docker push ${{ env.IMAGE }}:${{ github.sha }}
+
+    # Never rebuild outside dev: the commit must already have an image
+    - name: Check image
+      if: ${{ !inputs.build }}
+      run: gcloud artifacts docker images describe ${{ env.IMAGE }}:${{ github.sha }}
+
+    - name: Tag release
+      if: inputs.image_tag != ''
+      run: gcloud artifacts docker tags add ${{ env.IMAGE }}:${{ github.sha }} ${{ env.IMAGE }}:${{ inputs.image_tag }}
+
+  deploy-service:
+    environment: ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: 'read'
+      id-token: 'write'
+    needs: image
+    env:
+      GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      GCP_PROJECT_NUMBER: ${{ vars.GCP_PROJECT_NUMBER }}
+      SERVICE_ACCOUNT_GH: ${{ vars.SERVICE_ACCOUNT_GH }}
+      SERVICE_ACCOUNT_RUNTIME: ${{ vars.SERVICE_ACCOUNT_RUNTIME }}
+      LIGHTDASH_SERVICE: ${{ vars.LIGHTDASH_SERVICE }}
+      LIGHTDASH_URL: ${{ vars.LIGHTDASH_URL }}
+      CLOUDSQL_CONNECTION_NAME: ${{ vars.CLOUDSQL_CONNECTION_NAME }}
+      LIGHTDASH_BUCKET: ${{ vars.LIGHTDASH_BUCKET }}
+
+    steps:
+    - uses: google-github-actions/auth@v3
+      with:
+        token_format: access_token
+        workload_identity_provider: 'projects/${{ env.GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/${{ env.WIF_POOL_ID }}/providers/${{ env.WIF_POOL_PROVIDER }}'
+        service_account: ${{ env.SERVICE_ACCOUNT_GH }}
+        access_token_lifetime: 300s
+
+    - uses: google-github-actions/setup-gcloud@v3
+
+    # Reached only through the load balancer + IAP: the service itself is never public.
+    # BigQuery is read through ADC (the runtime service account), no key.
+    # Secrets (Secret Manager) must have a version before the first deploy, including the SSO client.
+    - name: Deploy Cloud Run service
+      run: |
+        gcloud run deploy ${{ env.LIGHTDASH_SERVICE }} \
+          --image ${{ env.IMAGE }}:${{ github.sha }} \
+          --region ${{ env.GCP_REGION }} \
+          --service-account ${{ env.SERVICE_ACCOUNT_RUNTIME }} \
+          --ingress internal-and-cloud-load-balancing \
+          --no-allow-unauthenticated \
+          --port 8080 \
+          --cpu 2 --memory 4Gi --cpu-boost \
+          --min-instances 0 --max-instances 1 \
+          --timeout 300 \
+          --add-cloudsql-instances ${{ env.CLOUDSQL_CONNECTION_NAME }} \
+          --set-env-vars "PGHOST=/cloudsql/${{ env.CLOUDSQL_CONNECTION_NAME }},PGPORT=5432,PGDATABASE=lightdash,PGUSER=lightdash,SITE_URL=${{ env.LIGHTDASH_URL }},TRUST_PROXY=true,SECURE_COOKIES=true,AUTH_ENABLE_GCLOUD_ADC=true,AUTH_GOOGLE_ENABLED=true,S3_ENDPOINT=https://storage.googleapis.com,S3_BUCKET=${{ env.LIGHTDASH_BUCKET }},S3_REGION=auto,S3_AUTH_MODE=gcp_oauth" \
+          --set-secrets "PGPASSWORD=lightdash-db-password:latest,LIGHTDASH_SECRET=lightdash-secret:latest,AUTH_GOOGLE_OAUTH2_CLIENT_ID=lightdash-sso-client-id:latest,AUTH_GOOGLE_OAUTH2_CLIENT_SECRET=lightdash-sso-client-secret:latest"

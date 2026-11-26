@@ -112,3 +112,77 @@ jobs:
           --add-cloudsql-instances ${{ env.CLOUDSQL_CONNECTION_NAME }} \
           --set-env-vars "PGHOST=/cloudsql/${{ env.CLOUDSQL_CONNECTION_NAME }},PGPORT=5432,PGDATABASE=lightdash,PGUSER=lightdash,SITE_URL=${{ env.LIGHTDASH_URL }},TRUST_PROXY=true,SECURE_COOKIES=true,AUTH_ENABLE_GCLOUD_ADC=true,AUTH_GOOGLE_ENABLED=true,S3_ENDPOINT=https://storage.googleapis.com,S3_BUCKET=${{ env.LIGHTDASH_BUCKET }},S3_REGION=auto,S3_AUTH_MODE=gcp_oauth" \
           --set-secrets "PGPASSWORD=lightdash-db-password:latest,LIGHTDASH_SECRET=lightdash-secret:latest,AUTH_GOOGLE_OAUTH2_CLIENT_ID=lightdash-sso-client-id:latest,AUTH_GOOGLE_OAUTH2_CLIENT_SECRET=lightdash-sso-client-secret:latest"
+
+  deploy-content:
+    # Publish the Lightdash content (charts and dashboards, lightdash/) to the project, through
+    # the load balancer + IAP. Runs after the service deploy. Skipped while the environment has no
+    # Lightdash project (LIGHTDASH_PROJECT_UUID unset) or lightdash/ holds no YAML yet; the checks
+    # are steps because environment variables are not visible to a job-level `if`.
+    # The models themselves are published by pbk-dbt, which must run first when they change.
+    # An ID token of the CI/CD service account, audience = the IAP OAuth client ID, goes in
+    # Proxy-Authorization; the Lightdash API token in Authorization.
+    environment: ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: 'read'
+      id-token: 'write'
+    needs: deploy-service
+    env:
+      GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      GCP_PROJECT_NUMBER: ${{ vars.GCP_PROJECT_NUMBER }}
+      SERVICE_ACCOUNT_GH: ${{ vars.SERVICE_ACCOUNT_GH }}
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Content to publish?
+      id: gate
+      run: |
+        if [ -n "${{ vars.LIGHTDASH_PROJECT_UUID }}" ] && [ -n "$(find lightdash -name '*.yml' -print -quit)" ]; then
+          echo "run=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "run=false" >> "$GITHUB_OUTPUT"
+        fi
+
+    - uses: google-github-actions/auth@v3
+      if: steps.gate.outputs.run == 'true'
+      with:
+        workload_identity_provider: 'projects/${{ env.GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/${{ env.WIF_POOL_ID }}/providers/${{ env.WIF_POOL_PROVIDER }}'
+        service_account: ${{ env.SERVICE_ACCOUNT_GH }}
+
+    - uses: google-github-actions/setup-gcloud@v3
+      if: steps.gate.outputs.run == 'true'
+
+    - name: Read the IAP OAuth client ID
+      if: steps.gate.outputs.run == 'true'
+      id: iap_client
+      run: |
+        echo "id=$(gcloud secrets versions access latest --secret=lightdash-iap-client-id --project=${{ env.GCP_PROJECT_ID }})" >> "$GITHUB_OUTPUT"
+
+    # Same service account, ID token for IAP
+    - uses: google-github-actions/auth@v3
+      if: steps.gate.outputs.run == 'true'
+      id: iap
+      with:
+        workload_identity_provider: 'projects/${{ env.GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/${{ env.WIF_POOL_ID }}/providers/${{ env.WIF_POOL_PROVIDER }}'
+        service_account: ${{ env.SERVICE_ACCOUNT_GH }}
+        token_format: id_token
+        id_token_audience: ${{ steps.iap_client.outputs.id }}
+        id_token_include_email: true
+        create_credentials_file: false
+
+    - name: Read the Lightdash token
+      if: steps.gate.outputs.run == 'true'
+      run: |
+        TOKEN=$(gcloud secrets versions access latest --secret=lightdash-api-key --project=${{ env.GCP_PROJECT_ID }})
+        echo "::add-mask::$TOKEN"
+        echo "LIGHTDASH_API_KEY=$TOKEN" >> "$GITHUB_ENV"
+
+    - name: Upload content to Lightdash
+      if: steps.gate.outputs.run == 'true'
+      env:
+        LIGHTDASH_URL: ${{ vars.LIGHTDASH_URL }}
+        LIGHTDASH_PROXY_AUTHORIZATION: Bearer ${{ steps.iap.outputs.id_token }}
+      run: |
+        npx --yes @lightdash/cli@3.237.0 upload \
+          --path lightdash --project ${{ vars.LIGHTDASH_PROJECT_UUID }}

@@ -1,0 +1,64 @@
+chartConfig:
+  config:
+    conditionalFormattings: []
+    eChartsConfig:
+      legend: {}
+      series:
+        - encode:
+            xRef:
+              field: fct_trips_started_at_day
+            yRef:
+              field: fct_trips_trips
+          isFilteredOut: false
+          type: bar
+          yAxisIndex: 0
+        - encode:
+            xRef:
+              field: fct_trips_started_at_day
+            yRef:
+              field: fct_trips_avg_trip_duration_minutes
+          isFilteredOut: false
+          type: line
+          yAxisIndex: 1
+      showAxisTicks: false
+    layout:
+      flipAxes: false
+      showIncompletePeriod: true
+      xField: fct_trips_started_at_day
+      yField:
+        - fct_trips_trips
+        - fct_trips_avg_trip_duration_minutes
+  type: cartesian
+contentType: chart
+dashboardSlug: publibike-data
+description: ""
+metricQuery:
+  additionalMetrics: []
+  customDimensions: []
+  dimensions:
+    - fct_trips_started_at_day
+  exploreName: fct_trips
+  filters: {}
+  limit: 500
+  metricOverrides: {}
+  metrics:
+    - fct_trips_trips
+    - fct_trips_avg_trip_duration_minutes
+  sorts:
+    - descending: true
+      fieldId: fct_trips_started_at_day
+  tableCalculations: []
+  timezone: project_timezone
+name: Trips, Avg trip duration minutes by Started at day
+pivotConfig:
+  columns: []
+slug: trips-avg-trip-duration-minutes-by-started-at-day
+spaceSlug: shared
+tableConfig:
+  columnOrder:
+    - fct_trips_started_at_day
+    - fct_trips_trips
+    - fct_trips_avg_trip_duration_minutes
+tableName: fct_trips
+verification: null
+version: 1

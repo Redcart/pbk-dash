@@ -1,0 +1,31 @@
+config:
+  isAddFilterDisabled: false
+  isDateZoomDisabled: false
+  pinnedParameters: []
+contentType: dashboard
+description: ""
+filters:
+  dimensions: []
+  metrics: []
+  tableCalculations: []
+name: Publibike data
+ownerEmail: user@production-ready.live
+parameters: {}
+slug: publibike-data
+spaceSlug: shared
+tabs: []
+tiles:
+  - h: 8
+    properties:
+      chartName: Trips, Avg trip duration minutes by Started at day
+      chartSlug: trips-avg-trip-duration-minutes-by-started-at-day
+      hideTitle: false
+      title: ""
+    tabSlug: null
+    tileSlug: trips-avg-trip-duration-minutes-by-started-at-day
+    type: saved_chart
+    w: 20
+    x: 1
+    "y": 0
+verification: null
+version: 1

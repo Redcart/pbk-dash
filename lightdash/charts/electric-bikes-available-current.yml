@@ -1,0 +1,33 @@
+chartConfig:
+  config:
+    label: Electric bikes available
+    selectedField: dim_bikes_available_electric_bikes
+    showBigNumberLabel: true
+    showComparison: false
+  type: big_number
+contentType: chart
+description: ""
+metricQuery:
+  additionalMetrics: []
+  customDimensions: []
+  dimensions: []
+  exploreName: dim_bikes
+  filters: {}
+  limit: 500
+  metricOverrides: {}
+  metrics:
+    - dim_bikes_available_electric_bikes
+  sorts: []
+  tableCalculations: []
+  timezone: project_timezone
+name: Electric bikes available (current)
+pivotConfig:
+  columns: []
+slug: electric-bikes-available-current
+spaceSlug: shared
+tableConfig:
+  columnOrder:
+    - dim_bikes_available_electric_bikes
+tableName: dim_bikes
+verification: null
+version: 1

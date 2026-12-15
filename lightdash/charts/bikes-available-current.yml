@@ -1,0 +1,33 @@
+chartConfig:
+  config:
+    label: Bikes available
+    selectedField: dim_bikes_available_bikes
+    showBigNumberLabel: true
+    showComparison: false
+  type: big_number
+contentType: chart
+description: ""
+metricQuery:
+  additionalMetrics: []
+  customDimensions: []
+  dimensions: []
+  exploreName: dim_bikes
+  filters: {}
+  limit: 500
+  metricOverrides: {}
+  metrics:
+    - dim_bikes_available_bikes
+  sorts: []
+  tableCalculations: []
+  timezone: project_timezone
+name: Bikes available (current)
+pivotConfig:
+  columns: []
+slug: bikes-available-current
+spaceSlug: shared
+tableConfig:
+  columnOrder:
+    - dim_bikes_available_bikes
+tableName: dim_bikes
+verification: null
+version: 1

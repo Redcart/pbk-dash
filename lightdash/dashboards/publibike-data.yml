@@ -5,16 +5,117 @@ config:
 contentType: dashboard
 description: ""
 filters:
-  dimensions: []
+  dimensions:
+    - disabled: false
+      label: Station (bike availability chart)
+      operator: equals
+      required: false
+      target:
+        fieldId: dim_stations_station_name
+        fieldName: station_name
+        tableName: dim_stations
+      tileTargets:
+        avg-electric-bikes-available-avg-standard-bikes-available-by-station-name-observed-at-day:
+          fieldId: dim_stations_station_name
+          tableName: dim_stations
+        bikes-available-current: false
+        electric-bikes-available-current: false
+        standard-bikes-available-current: false
+        stations-current: false
+        trips-avg-trip-duration-minutes-by-started-at-day: false
+        trips-total: false
+      values: []
+    - disabled: false
+      id: 542ed4e5-fadf-4cc0-9603-29c8848ee3e9
+      label: Period
+      operator: inBetween
+      required: false
+      target:
+        fieldId: fct_trips_started_at_hour
+        fieldName: started_at_hour
+        tableName: fct_trips
+      tileTargets:
+        avg-electric-bikes-available-avg-standard-bikes-available-by-station-name-observed-at-day:
+          fieldId: fct_station_capacity_observed_at_hour
+          tableName: fct_station_capacity
+        bikes-available-current: false
+        electric-bikes-available-current: false
+        standard-bikes-available-current: false
+        stations-current: false
+        trips-avg-trip-duration-minutes-by-started-at-day:
+          fieldId: fct_trips_started_at_hour
+          tableName: fct_trips
+        trips-total: false
+      values: []
   metrics: []
   tableCalculations: []
-name: Publibike data
+name: Publibike Dashboard
 ownerEmail: owner@example.com
 parameters: {}
 slug: publibike-data
 spaceSlug: shared
 tabs: []
 tiles:
+  - h: 3
+    properties:
+      chartName: Stations (current)
+      chartSlug: stations-current
+      hideTitle: false
+      title: ""
+    tabSlug: null
+    tileSlug: stations-current
+    type: saved_chart
+    w: 7
+    x: 0
+    "y": 0
+  - h: 3
+    properties:
+      chartName: Bikes available (current)
+      chartSlug: bikes-available-current
+      hideTitle: false
+      title: ""
+    tabSlug: null
+    tileSlug: bikes-available-current
+    type: saved_chart
+    w: 7
+    x: 7
+    "y": 0
+  - h: 3
+    properties:
+      chartName: Electric bikes available (current)
+      chartSlug: electric-bikes-available-current
+      hideTitle: false
+      title: ""
+    tabSlug: null
+    tileSlug: electric-bikes-available-current
+    type: saved_chart
+    w: 7
+    x: 14
+    "y": 0
+  - h: 3
+    properties:
+      chartName: Standard bikes available (current)
+      chartSlug: standard-bikes-available-current
+      hideTitle: false
+      title: ""
+    tabSlug: null
+    tileSlug: standard-bikes-available-current
+    type: saved_chart
+    w: 7
+    x: 21
+    "y": 0
+  - h: 3
+    properties:
+      chartName: Trips (total)
+      chartSlug: trips-total
+      hideTitle: false
+      title: ""
+    tabSlug: null
+    tileSlug: trips-total
+    type: saved_chart
+    w: 8
+    x: 28
+    "y": 0
   - h: 8
     properties:
       chartName: Trips, Avg trip duration minutes by Started at day
@@ -24,8 +125,24 @@ tiles:
     tabSlug: null
     tileSlug: trips-avg-trip-duration-minutes-by-started-at-day
     type: saved_chart
-    w: 20
-    x: 1
-    "y": 0
+    w: 18
+    x: 0
+    "y": 3
+  - h: 8
+    properties:
+      chartName: >-
+        Avg electric bikes available, Avg standard bikes available by Station
+        name, Observed at day
+      chartSlug: >-
+        avg-electric-bikes-available-avg-standard-bikes-available-by-station-name-observed-at-day
+      hideTitle: false
+      title: ""
+    tabSlug: null
+    tileSlug: >-
+      avg-electric-bikes-available-avg-standard-bikes-available-by-station-name-observed-at-day
+    type: saved_chart
+    w: 18
+    x: 18
+    "y": 3
 verification: null
 version: 1

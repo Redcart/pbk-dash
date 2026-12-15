@@ -1,0 +1,81 @@
+chartConfig:
+  config:
+    conditionalFormattings: []
+    eChartsConfig:
+      legend:
+        orient: horizontal
+        placement: custom
+        type: scroll
+      series:
+        - color: "#fc8452"
+          encode:
+            xRef:
+              field: fct_station_capacity_observed_at_hour
+            yRef:
+              field: fct_station_capacity_avg_electric_bikes_available
+          isFilteredOut: false
+          label:
+            position: top
+            show: false
+            showLabel: false
+            showOverlappingLabels: false
+            showSeriesName: false
+            showValue: true
+          type: bar
+          yAxisIndex: 0
+        - color: "#5470c6"
+          encode:
+            xRef:
+              field: fct_station_capacity_observed_at_hour
+            yRef:
+              field: fct_station_capacity_avg_standard_bikes_available
+          isFilteredOut: false
+          type: bar
+          yAxisIndex: 0
+      showAxisTicks: false
+    layout:
+      flipAxes: false
+      showIncompletePeriod: true
+      stack: none
+      xField: fct_station_capacity_observed_at_hour
+      yField:
+        - fct_station_capacity_avg_electric_bikes_available
+        - fct_station_capacity_avg_standard_bikes_available
+  type: cartesian
+contentType: chart
+description: ""
+metricQuery:
+  additionalMetrics: []
+  customDimensions: []
+  dimensions:
+    - dim_stations_station_name
+    - fct_station_capacity_observed_at_hour
+  exploreName: fct_station_capacity
+  filters: {}
+  limit: 500
+  metricOverrides: {}
+  metrics:
+    - fct_station_capacity_avg_electric_bikes_available
+    - fct_station_capacity_avg_standard_bikes_available
+  sorts:
+    - descending: true
+      fieldId: fct_station_capacity_avg_electric_bikes_available
+  tableCalculations: []
+  timezone: project_timezone
+name: >-
+  Avg electric bikes available, Avg standard bikes available by Station name,
+  Observed at day
+pivotConfig:
+  columns: []
+slug: >-
+  avg-electric-bikes-available-avg-standard-bikes-available-by-station-name-observed-at-day
+spaceSlug: shared
+tableConfig:
+  columnOrder:
+    - dim_stations_station_name
+    - fct_station_capacity_observed_at_hour
+    - fct_station_capacity_avg_electric_bikes_available
+    - fct_station_capacity_avg_standard_bikes_available
+tableName: fct_station_capacity
+verification: null
+version: 1

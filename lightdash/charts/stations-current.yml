@@ -1,0 +1,33 @@
+chartConfig:
+  config:
+    label: Stations
+    selectedField: dim_stations_stations
+    showBigNumberLabel: true
+    showComparison: false
+  type: big_number
+contentType: chart
+description: ""
+metricQuery:
+  additionalMetrics: []
+  customDimensions: []
+  dimensions: []
+  exploreName: dim_stations
+  filters: {}
+  limit: 500
+  metricOverrides: {}
+  metrics:
+    - dim_stations_stations
+  sorts: []
+  tableCalculations: []
+  timezone: project_timezone
+name: Stations (current)
+pivotConfig:
+  columns: []
+slug: stations-current
+spaceSlug: shared
+tableConfig:
+  columnOrder:
+    - dim_stations_stations
+tableName: dim_stations
+verification: null
+version: 1

@@ -1,0 +1,33 @@
+chartConfig:
+  config:
+    label: Trips since the beginning
+    selectedField: fct_trips_trips
+    showBigNumberLabel: true
+    showComparison: false
+  type: big_number
+contentType: chart
+description: ""
+metricQuery:
+  additionalMetrics: []
+  customDimensions: []
+  dimensions: []
+  exploreName: fct_trips
+  filters: {}
+  limit: 500
+  metricOverrides: {}
+  metrics:
+    - fct_trips_trips
+  sorts: []
+  tableCalculations: []
+  timezone: project_timezone
+name: Trips (total)
+pivotConfig:
+  columns: []
+slug: trips-total
+spaceSlug: shared
+tableConfig:
+  columnOrder:
+    - fct_trips_trips
+tableName: fct_trips
+verification: null
+version: 1
